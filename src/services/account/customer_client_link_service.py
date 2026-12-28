@@ -59,7 +59,6 @@ class CustomerClientLinkService:
         customer_id: str,
         client_customer: str,
         status: ManagerLinkStatusEnum.ManagerLinkStatus = ManagerLinkStatusEnum.ManagerLinkStatus.PENDING,
-        hidden: bool = False,
     ) -> Dict[str, Any]:
         """Create a customer client link between manager and client accounts.
 
@@ -68,7 +67,6 @@ class CustomerClientLinkService:
             customer_id: The manager customer ID
             client_customer: Resource name of the client customer
             status: Link status enum value
-            hidden: Whether the link is hidden from the client
 
         Returns:
             Created customer client link details
@@ -76,11 +74,10 @@ class CustomerClientLinkService:
         try:
             customer_id = format_customer_id(customer_id)
 
-            # Create customer client link
+            # Create customer client link. Google rejects `hidden` on create; it can only be set by an update.
             link = CustomerClientLink()
             link.client_customer = client_customer
             link.status = status
-            link.hidden = hidden
 
             # Create operation
             operation = CustomerClientLinkOperation()
@@ -264,7 +261,6 @@ def create_customer_client_link_tools(
         customer_id: str,
         client_customer: str,
         status: str = "PENDING",
-        hidden: bool = False,
     ) -> Dict[str, Any]:
         """Create a customer client link between manager and client accounts.
 
@@ -272,7 +268,6 @@ def create_customer_client_link_tools(
             customer_id: The manager customer ID
             client_customer: Resource name of the client customer (e.g., customers/123456789)
             status: Link status (PENDING, ACTIVE, CANCELED, REJECTED)
-            hidden: Whether the link is hidden from the client in their account list
 
         Returns:
             Created customer client link details with resource_name and status
@@ -287,7 +282,6 @@ def create_customer_client_link_tools(
             customer_id=customer_id,
             client_customer=client_customer,
             status=status_enum,
-            hidden=hidden,
         )
 
     async def update_customer_client_link(
