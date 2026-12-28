@@ -52,7 +52,6 @@ async def test_create_customer_client_link(
     customer_id = "1234567890"
     client_customer = "customers/987654321"
     status = ManagerLinkStatusEnum.ManagerLinkStatus.PENDING
-    hidden = False
 
     # Create mock response
     mock_response = Mock(spec=MutateCustomerClientLinkResponse)
@@ -84,7 +83,6 @@ async def test_create_customer_client_link(
             customer_id=customer_id,
             client_customer=client_customer,
             status=status,
-            hidden=hidden,
         )
 
     # Assert
@@ -100,63 +98,8 @@ async def test_create_customer_client_link(
     link = operation.create
     assert link.client_customer == client_customer
     assert link.status == status
-    assert link.hidden == hidden
-
-
-@pytest.mark.asyncio
-async def test_create_customer_client_link_with_hidden(
-    customer_client_link_service: CustomerClientLinkService,
-    mock_sdk_client: Any,
-    mock_ctx: Context,
-) -> None:
-    """Test creating a customer client link with hidden flag."""
-    # Arrange
-    customer_id = "1234567890"
-    client_customer = "customers/987654321"
-    status = ManagerLinkStatusEnum.ManagerLinkStatus.ACTIVE
-    hidden = True
-
-    # Create mock response
-    mock_response = Mock(spec=MutateCustomerClientLinkResponse)
-    mock_response.result = Mock()
-    mock_response.result.resource_name = (  # type: ignore
-        "customers/1234567890/customerClientLinks/111222333"
-    )
-
-    # Get the mocked customer client link service client
-    mock_customer_client_link_client = customer_client_link_service.client  # type: ignore
-    mock_customer_client_link_client.mutate_customer_client_link.return_value = (  # type: ignore
-        mock_response  # type: ignore
-    )
-
-    # Mock serialize_proto_message
-    expected_result = {
-        "result": {
-            "resource_name": "customers/1234567890/customerClientLinks/111222333"
-        }
-    }
-
-    with patch(
-        "src.services.account.customer_client_link_service.serialize_proto_message",
-        return_value=expected_result,
-    ):
-        # Act
-        result = await customer_client_link_service.create_customer_client_link(
-            ctx=mock_ctx,
-            customer_id=customer_id,
-            client_customer=client_customer,
-            status=status,
-            hidden=hidden,
-        )
-
-    # Assert
-    assert result == expected_result
-
-    # Verify the hidden flag was set
-    call_args = mock_customer_client_link_client.mutate_customer_client_link.call_args  # type: ignore
-    request = call_args[1]["request"]
-    link = request.operation.create
-    assert link.hidden
+    # Google rejects the create if `hidden` is present, even when it is false
+    assert "hidden" not in link
 
 
 @pytest.mark.asyncio
